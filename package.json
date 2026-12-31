@@ -1,0 +1,91 @@
+{
+  "name": "tnote",
+  "productName": "Tnote",
+  "version": "0.2.1",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "description": "Local trading journal and performance analytics",
+  "author": "Tnote",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && node scripts/main.mjs",
+    "start": "npm run build && electron .",
+    "test": "tsx --test tests/*.test.ts",
+    "e2e": "tsx tests/desktop.ts",
+    "package": "npm run build && npm test && npm run e2e && node scripts/resources.mjs && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "local.tnote.journal",
+    "electronDist": "node_modules/electron/dist",
+    "extraFiles": [
+      {
+        "from": "build/NOTICES.txt",
+        "to": "NOTICES.txt"
+      }
+    ],
+    "directories": {
+      "output": "release/0.2.1"
+    },
+    "files": [
+      "dist/**",
+      "!node_modules/**"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch@^10": "^11.0.8"
+    },
+    "@electron/universal": {
+      "minimatch@^9": "^11.0.8"
+    },
+    "tar": "^8.2.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource/jetbrains-mono": "^6.0.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24.19.5",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "decimal.js": "^10.6.0",
+    "echarts": "^6.1.0",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
+    "lightweight-charts": "^5.4.0",
+    "lucide-react": "^1.98.0",
+    "luxon": "^3.7.2",
+    "papaparse": "^5.7.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  }
+}
