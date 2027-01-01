@@ -30,6 +30,7 @@ For a first entry, choose **Create account** (Windows) or **Continue locally** (
 | Calendar · Dark theme | Analytics · Light theme |
 | --- | --- |
 | <img src="docs/screenshots/android-calendar.png" alt="Android monthly calendar with daily P&amp;L and quick stats" width="300"> | <img src="docs/screenshots/android-analytics.png" alt="Android analytics showing net P&amp;L, win rate, and profitable days" width="300"> |
+<img width="1823" height="1034" alt="desktop-Month" src="https://github.com/user-attachments/assets/565a40d3-898b-480f-99e1-7a4212f70f4e" />
 
 ## Google Drive and backups
 
