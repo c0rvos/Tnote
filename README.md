@@ -21,6 +21,20 @@ For a first entry, choose **Create account** (Windows) or **Continue locally** (
 - **Review your process:** Keep daily notes, record strategy checklists, and replay imported candles. Desktop adds bulk editing and PDF reports. You can optionally record cash movements and compare your results with your own risk limits.
 - **Work offline:** Store entries in SQLite, export a portable `.tnote` backup, and choose a dark, light, or system theme.
 
+## Screenshots
+
+Screenshots use test trades. New journals start empty.
+
+### Windows dashboard
+
+![Tnote dashboard showing realized profit and loss, win rate, a cumulative P&L chart, and recent trades](docs/screenshots/windows-dashboard.png)
+
+### Android calendar and analytics
+
+| Calendar · Dark theme | Analytics · Light theme |
+| --- | --- |
+| <img src="docs/screenshots/android-calendar.png" alt="Android monthly calendar with daily P&amp;L and quick stats" width="300"> | <img src="docs/screenshots/android-analytics.png" alt="Android analytics showing net P&amp;L, win rate, and profitable days" width="300"> |
+
 ## Google Drive and backups
 
 | Option | How it works |

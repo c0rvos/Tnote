@@ -20,6 +20,9 @@ const files = [
   "vite.config.ts",
   "apps/mobile/icon.png",
   "apps/mobile/app.config.js",
+  "docs/screenshots/windows-dashboard.png",
+  "docs/screenshots/android-calendar.png",
+  "docs/screenshots/android-analytics.png",
 ];
 for (const dir of [
   "apps/mobile",
