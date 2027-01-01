@@ -1,3 +1,14 @@
+# 1.0.0 · v1.0
+
+- First GitHub release, with Windows and Android downloads, source and an iOS development bundle.
+- Added the instrument dropdown to trade entry on desktop and mobile, with popular symbols, existing trade symbols and saved custom symbols.
+- Retained the journal format used in 0.2.x. See [release notes](RELEASE_NOTES.md) for installation and Google Drive limitations.
+
+# 0.2.2
+
+- Connect a device journal to private Google Drive sync after confirming the destination account and checking its existing history.
+- Added automatic Windows backups to a user-selected Drive folder and explicit mobile sharing and restore through Drive or Files.
+
 # 0.2.1
 
 - Updated Windows and mobile navigation, onboarding, dashboards, analytics and themes. New journals default to Dark.

@@ -29,6 +29,7 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./style.css";
+import { version } from "../package.json";
 import { blankAccount, local, net, flow, D } from "./model";
 import {
   type Page,
@@ -311,7 +312,7 @@ function Settings() {
           )}
         </div>
       </Card>
-      <Card title="Tnote 0.2.2">
+      <Card title={`Tnote ${version}`}>
         <p>
           MT4/MT5 history and strategy observations via file import. No broker
           connection or telemetry.
@@ -455,7 +456,14 @@ function Workspace() {
             {cloud.status ? "Google Drive" : "Local journal"}
             <small>
               <i />
-              {cloud.status?.activity || (cloud.folder?.error?"Check backup":cloud.folder?.path?(cloud.folder.pending?"Backup pending":"Folder backups on"):"Offline ready")}
+              {cloud.status?.activity ||
+                (cloud.folder?.error
+                  ? "Check backup"
+                  : cloud.folder?.path
+                    ? cloud.folder.pending
+                      ? "Backup pending"
+                      : "Folder backups on"
+                    : "Offline ready")}
             </small>
           </span>
         </div>

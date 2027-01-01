@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { DateTime } from "luxon";
 import {
+  customInstrument,
+  instrumentOptions,
+} from "../packages/core/instruments";
+import {
   ArrowDownUp,
   ArrowLeft,
   ArrowRight,
@@ -138,6 +142,76 @@ export function CashForm({ row }: { row: Account }) {
     </Dialog>
   );
 }
+function InstrumentField({
+  value,
+  change,
+}: {
+  value: string;
+  change: (symbol: string) => void;
+}) {
+  const { d } = useJournal();
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const instruments = instrumentOptions(d, value);
+  const add = async () => {
+    try {
+      const row = customInstrument(draft);
+      if (
+        !instruments.some(({ symbol }) => symbol === row.value) &&
+        !(await pref(row.id, row.value))
+      )
+        return;
+      change(row.value);
+      setAdding(false);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  return (
+    <div className="stack">
+      <Field
+        title="Instrument"
+        required
+        value={adding ? "add" : value ? `symbol:${value}` : ""}
+        options={[
+          ["", "Select an instrument"],
+          ["add", "+ Add instrument"],
+          ...instruments.map(({ symbol, label }): [string, string] => [
+            `symbol:${symbol}`,
+            label,
+          ]),
+        ]}
+        onChange={(next) => {
+          setAdding(next === "add");
+          setDraft("");
+          if (next !== "add") change(next.slice("symbol:".length));
+        }}
+      />
+      {adding && (
+        <div
+          className="stack"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              void add();
+            }
+          }}
+        >
+          <Field title="New symbol" value={draft} onChange={setDraft} />
+          <div className="row">
+            <button type="button" onClick={add}>
+              Add instrument
+            </button>
+            <button type="button" onClick={() => setAdding(false)}>
+              Cancel adding
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TradeForm({ row }: { row: Trade }) {
   const { d, tz, acc, vs, p } = useJournal(),
     { r, edit, field } = useForm<Trade>(
@@ -241,10 +315,10 @@ export function TradeForm({ row }: { row: Trade }) {
                 .filter((a) => !a.archived || a.id === r.account)
                 .map((a) => [a.id, `${a.name} · ${a.currency}`]),
             })}
-            {field("symbol", "Instrument", {
-              required: true,
-              placeholder: "AAPL",
-            })}
+            <InstrumentField
+              value={r.symbol}
+              change={(symbol) => edit({ symbol })}
+            />
             {field("side", "Direction", {
               options: [
                 ["Long", "Buy"],
@@ -340,10 +414,10 @@ export function TradeForm({ row }: { row: Trade }) {
                     })
                   }
                 />
-                {field("symbol", "Symbol", {
-                  required: true,
-                  placeholder: "AAPL",
-                })}
+                <InstrumentField
+                  value={r.symbol}
+                  change={(symbol) => edit({ symbol })}
+                />
                 {field("side", "Direction", { options: ["Long", "Short"] })}
                 {dt("opened", `Opened · ${tz}`)}
                 {r.closed && dt("closed", "Closed")}

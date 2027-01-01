@@ -52,6 +52,52 @@ class Files {
   }
 }
 const account = { ...blankAccount(), name: "Test" };
+test("connecting a device journal confirms its Google subject and checks Drive before copying", async () => {
+  const source = new Store(":memory:");
+  source.mutate({ op: "account", row: account });
+  source.mutate({ op: "trades", rows: [trade] });
+  const raw = source.backup();
+  const files = new Files(),
+    target = device(files),
+    other = device(files);
+  try {
+    await assert.rejects(
+      target.engine.connectLocal("different-subject", raw),
+      /Google account changed/,
+    );
+    assert.equal(files.map.size, 0);
+    await target.sync();
+    other.db.mutate({
+      op: "account",
+      row: { ...account, id: id(), name: "Already in Drive" },
+    });
+    await other.sync();
+    await assert.rejects(
+      target.engine.connectLocal("subject", raw),
+      /already has history/,
+    );
+    assert.deepEqual(target.db.data(), other.db.data());
+    assert.deepEqual(source.list("trades"), [trade]);
+    const emptyFiles = new Files(),
+      empty = device(emptyFiles),
+      fresh = device(emptyFiles);
+    try {
+      empty.replica.set("automatic", "off");
+      await empty.engine.connectLocal("subject", raw);
+      assert.equal(empty.engine.status().automatic, true);
+      assert.equal(empty.replica.pending(), 0);
+      await fresh.sync();
+      assert.deepEqual(fresh.db.data(), source.data());
+    } finally {
+      empty.db.db.close();
+      fresh.db.db.close();
+    }
+  } finally {
+    source.db.close();
+    target.db.db.close();
+    other.db.db.close();
+  }
+});
 test("offline imports of the same broker fill count once and resolve on every device", async () => {
   const files = new Files(),
     a = device(files),

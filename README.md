@@ -1,37 +1,60 @@
-# Tnote 0.2.1
+# Tnote
 
-A local-first trading journal for Windows with a React Native/Expo companion. There are no preloaded example trades or sample workspace. Choose **Create account**, then **Add trade** or **Trades → Import & export**. The trading account type “Demo” remains available for records you enter from a practice broker. Use Settings to switch from Simple to Advanced without changing the journal.
+**An offline trading journal for logging trades, reviewing P&L, and comparing strategies.** Your journal is stored on your device, and you can start without signing in. Tnote does not connect to a broker, place trades, or move money.
 
-This source tree contains Google authentication and a personal Drive synchronization implementation. The local builds have **no registered Google clients** and cannot connect to Google. See [cloud architecture, release configuration and validation](CLOUD.md) and the [migration plan](MIGRATION.md). Never treat the local builds as a cloud backup. Export a backup before changing or removing a device.
+[Download v1.0](https://github.com/c0rvos/Tnote/releases/tag/v1.0) · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md)
 
-## Run on Windows
+## Install
 
-Run `release\0.2.1\Tnote Setup 0.2.1.exe` or launch `release\0.2.1\win-unpacked\Tnote.exe` alongside its supporting files. The build is unsigned. No login, service, Python, Rust, or separate database installation is required.
+| Platform | v1.0 download |
+| --- | --- |
+| Windows x64 | `Tnote-1.0.0-windows-x64.exe` — unsigned installer |
+| Android 7+ | `Tnote-1.0.0-android.apk` — development-signed APK for arm64 and x86_64 |
+| iOS | Source and a development bundle; building an installable app requires macOS and Xcode |
 
-To build from source use Windows x64, Node.js 26 and npm:
+For a first entry, choose **Create account** (Windows) or **Continue locally** (mobile), set your currency, and choose **Add trade**. Pick a symbol from the **Instrument** menu, or use **+ Add instrument** to save a custom one. The journal starts empty. Choose **Advanced** in Settings for more trade fields and review tools.
+
+## What you can do
+
+- **Journal trades:** Record entries, exits, costs, notes, and screenshots. Import trades from CSV; Windows also supports Excel and compatible MT4/MT5 HTML position exports.
+- **Review performance:** See realized P&L in day, week, month, and year views. Compare strategy versions and track win rate, drawdown, and other statistics.
+- **Review your process:** Keep daily notes, record strategy checklists, and replay imported candles. Desktop adds bulk editing and PDF reports. You can optionally record cash movements and compare your results with your own risk limits.
+- **Work offline:** Store entries in SQLite, export a portable `.tnote` backup, and choose a dark, light, or system theme.
+
+## Google Drive and backups
+
+| Option | How it works |
+| --- | --- |
+| **Windows folder backups** | In **Settings → Google Drive · Folder backups**, choose a private folder inside Google Drive for desktop. Tnote keeps up to seven dated backups, and Drive for desktop handles uploads. |
+| **Mobile backup sharing** | In **More → Settings → Backup files**, choose **Share backup to Google Drive**. Share through Drive, or save to Files and upload manually. |
+| **Private two-way sync** | Available in builds configured by a publisher with Google OAuth. These downloads do not include registered OAuth clients. See [CLOUD.md](CLOUD.md) for setup and validation. |
+
+Local journals and portable backups are unencrypted. Export a backup before changing devices or replacing an Android build signed with a different key.
+
+## Build and test
+
+From the repository root on Windows x64 with Node.js 26:
 
 ```powershell
 npm.cmd ci
-npx.cmd electron --version
 npm.cmd start
 ```
 
-Electron downloads its runtime on first use. Building and packaging require the npm, Electron and NSIS dependencies or cached copies. Running the app needs no connection.
-
 ```powershell
 npm.cmd test
-npm.cmd run build
-npm.cmd run e2e
-npm.cmd run package
+npm.cmd run typecheck -w @tnote/mobile
+npm.cmd run package -- --publish never
 ```
 
-`package` repeats the build and test gates before making the executable and installer. Run `npx.cmd tsx tests/packaged.ts` to smoke-test the unpacked application, and `node scripts/source.mjs` to create the source archive. The desktop tests launch Electron with a temporary data directory and synthetic records. Screenshots go in `test-results`. See [CLOUD.md](CLOUD.md) for the current architecture.
+`npm run package` also runs the desktop end-to-end tests and writes the installer to `release/1.0.0/`. See the [native build instructions](CLOUD.md#native-builds) for Android and iOS. Store release binaries in GitHub Releases; the generated `release/` directory is ignored by Git.
 
-## Mobile
+- `electron/`, `src/` — Windows app and interface
+- `apps/mobile/` — Expo / React Native app
+- `packages/core/`, `packages/sync/` — shared schemas, financial calculations, SQLite storage, and synchronization
+- `tests/` — automated validation and platform smoke tests
 
-`release\0.2.1\Tnote-0.2.1-android.apk` is a development-signed build for Android 7+ on arm64-v8a or x86_64. Use it for evaluation. A different signing key for a future release may require uninstalling this build first, so export your journal before upgrading. `release\0.2.1\ios-bundle` contains Expo bytecode for the iOS target. A signed native app must still be built on macOS.
-
-Choose **Continue locally** and name your trading account. On mobile, **Trades → CSV files** accepts UTF-8 CSV with recognized headers (up to 10 MB and 25,000 rows). Use **More → Settings** for backups, themes and Advanced mode. Backups in `.tnote` format work across platforms. Exported files contain private financial information.
+<details>
+<summary>Journal conventions, imports, and limitations</summary>
 
 ## Calendar and performance
 
@@ -66,3 +89,5 @@ This is an initial local release, with these limits:
 - The strategy comparison uses trade number, not aligned wall-clock equity. Daily journal text is shared across accounts. The reports screen saves one notes draft; printed PDF layout depends on the window size. No automated broker reconciliation, floating-equity limits, MAE/MFE, or automated risk enforcement.
 - Use modest local datasets. The app transfers a full workspace snapshot after writes, and parsing and analysis can block the UI. Import limits: 15 MB per file, 25,000 trades or 200,000 candles; Excel expanded metadata limit 50 MB; up to six 5 MB screenshots per trade/day. Keep snapshots under 400 MB. Large journals and sustained heavy use have not been load-tested.
 - Tests use synthetic fixtures. Reconcile real imports with broker statements before relying on the results. No performance or compliance guarantees.
+
+</details>

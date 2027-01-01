@@ -1,7 +1,7 @@
 {
   "name": "tnote",
   "productName": "Tnote",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -9,6 +9,7 @@
   "description": "Local trading journal and performance analytics",
   "author": "Tnote",
   "private": true,
+  "repository": "https://github.com/c0rvos/Tnote.git",
   "type": "module",
   "main": "dist/main.cjs",
   "scripts": {
@@ -28,7 +29,7 @@
       }
     ],
     "directories": {
-      "output": "release/0.2.1"
+      "output": "release/${version}"
     },
     "files": [
       "dist/**",
@@ -36,6 +37,7 @@
     ],
     "win": {
       "icon": "build/icon.ico",
+      "artifactName": "Tnote-${version}-windows-x64.${ext}",
       "target": "nsis"
     },
     "nsis": {

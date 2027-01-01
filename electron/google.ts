@@ -14,8 +14,11 @@ import {
 declare const GOOGLE_DESKTOP_ID: string;
 const configured =
   (typeof GOOGLE_DESKTOP_ID !== "undefined" && GOOGLE_DESKTOP_ID) ||
-  process.env.TNOTE_GOOGLE_DESKTOP_CLIENT_ID?.trim() || "";
-const client=/^[\w-]+\.apps\.googleusercontent\.com$/.test(configured)?configured:"";
+  process.env.TNOTE_GOOGLE_DESKTOP_CLIENT_ID?.trim() ||
+  "";
+const client = /^[\w-]+\.apps\.googleusercontent\.com$/.test(configured)
+  ? configured
+  : "";
 const vault = z.object({ current: z.string(), accounts: z.array(grant) });
 export class GoogleAccounts {
   state: z.infer<typeof vault> = { current: "", accounts: [] };
@@ -65,7 +68,7 @@ export class GoogleAccounts {
   access(a: Grant) {
     return session(client, a);
   }
-  async login(approve?: (email:string)=>Promise<boolean>) {
+  async login(approve?: (email: string) => Promise<boolean>) {
     if (!this.available)
       throw Error("Google Sign-In is unavailable in this build.");
     const state = randomBytes(32).toString("base64url"),
@@ -135,12 +138,12 @@ export class GoogleAccounts {
         ...(await identity(t.access_token)),
         refresh: t.refresh_token,
       });
-      if(approve && !(await approve(a.email)))return false
+      if (approve && !(await approve(a.email))) return false;
       this.save({
         current: a.sub,
         accounts: [...this.state.accounts.filter((x) => x.sub !== a.sub), a],
       });
-      return true
+      return true;
     } finally {
       server.close();
       server.closeAllConnections();

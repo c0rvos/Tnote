@@ -1,7 +1,7 @@
 {
   "name": "@tnote/mobile",
   "private": true,
-  "version": "0.2.1",
+  "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@react-native-google-signin/google-signin": "^17.0.0",
-    "@tnote/core": "0.2.0",
-    "@tnote/sync": "0.2.0",
+    "@tnote/core": "1.0.0",
+    "@tnote/sync": "1.0.0",
     "expo": "~56.0.24",
     "expo-crypto": "~56.0.0",
     "expo-document-picker": "~56.0.0",

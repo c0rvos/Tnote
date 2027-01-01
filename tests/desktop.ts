@@ -2,6 +2,7 @@ import { _electron, type Page } from "playwright";
 import { mkdtempSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "tnote-ui-"));
 mkdirSync("test-results", { recursive: true });
@@ -46,7 +47,15 @@ try {
   await p.getByLabel("Account name").fill("Synthetic");
   await p.locator("dialog button.primary").click();
   await button(p, "Add trade");
-  await p.getByLabel("Instrument", { exact: true }).fill("TEST");
+  const instrument = () => p.getByLabel("Instrument", { exact: true });
+  assert.equal(await instrument().inputValue(), "");
+  await instrument().selectOption({ label: "EURUSD · Forex" });
+  await instrument().selectOption({ label: "+ Add instrument" });
+  await p.getByLabel("New symbol", { exact: true }).fill(" test ");
+  await button(p, "Add instrument");
+  await instrument()
+    .getByRole("option", { name: "TEST", exact: true })
+    .waitFor({ state: "attached" });
   await button(p, "Advanced details");
   await p.getByLabel("P&L basis", { exact: true }).selectOption("Gross");
   await p.getByLabel("Gross P&L · USD").fill("100.10");
@@ -106,12 +115,31 @@ try {
       canceled: false,
       filePath: `${dir}/test.${opts.defaultPath.split(".").pop()}`,
     })) as any;
-    dialog.showOpenDialog = (async () => ({
+    dialog.showOpenDialog = (async (
+      _win: unknown,
+      options: { properties?: string[] },
+    ) => ({
       canceled: false,
-      filePaths: [`${dir}/test.tnote`],
+      filePaths: [
+        options.properties?.includes("openDirectory")
+          ? dir
+          : `${dir}/test.tnote`,
+      ],
     })) as any;
   }, dir);
   await button(p, "Settings");
+  await button(p, "Choose Google Drive folder");
+  await text(p, "Automatic folder backups on");
+  const folder = readdirSync(dir).find((name) =>
+    name.startsWith("Tnote backups "),
+  );
+  assert.ok(folder);
+  assert.ok(
+    readdirSync(join(dir, folder)).some((name) => name.endsWith(".tnote")),
+  );
+  p.once("dialog", (d) => d.accept());
+  await button(p, "Stop folder backups");
+  await text(p, "Folder backups stopped");
   await button(p, "Create backup");
   await text(p, "test.tnote");
   await button(p, "Analytics");
@@ -248,7 +276,8 @@ try {
   await button(p, "Home");
   await text(p, "No realized performance yet");
   await button(p, "Add trade");
-  await p.getByLabel("Instrument", { exact: true }).fill("NET");
+  await instrument().selectOption({ label: "TEST" });
+  await instrument().selectOption({ label: "NAS100 · Indices" });
   await p.getByLabel(/Profit or loss · USD/).fill("-5.25");
   await button(p, "Save trade");
   await text(p, "$5.25");

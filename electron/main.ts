@@ -44,13 +44,19 @@ function open() {
       )
     : undefined;
   scheduler?.stop();
-  folder?.pause()
+  if (account) folder?.pause();
   store?.db.close();
   store = next;
-  folder = account ? undefined : new FolderBackups(join(root,"drive-folder.json"),()=>next.backup(),()=>{
-    if(!win.isDestroyed())win.webContents.send("refresh")
-  })
-  folder?.schedule()
+  if (!account) {
+    folder ??= new FolderBackups(
+      join(root, "drive-folder.json"),
+      () => store.backup(),
+      () => {
+        if (!win.isDestroyed()) win.webContents.send("refresh");
+      },
+    );
+    folder.resume();
+  }
   path = filename;
   profile = account?.sub || "";
   epoch = id();
@@ -58,19 +64,23 @@ function open() {
   scheduler = sync ? new Scheduler(sync) : undefined;
   scheduler?.schedule(200);
 }
-async function connectLocal(subject:string){
-  if(!engine || profile!==subject)throw Error("Confirm the selected Google account again.")
-  const local=new Store(join(root,"journal.sqlite"))
-  scheduler?.stop()
-  try{
-    await engine.connectLocal(subject,local.backup())
-    return "Device journal copied. Automatic Google Drive sync is on."
-  }catch(e){
-    return (e instanceof Error?e.message:"Connection failed.")+" Check Drive status in Settings."
-  }finally{
-    local.db.close()
-    scheduler=new Scheduler(engine)
-    scheduler.schedule(5000)
+async function connectLocal(subject: string) {
+  if (!engine || profile !== subject)
+    throw Error("Confirm the selected Google account again.");
+  const local = new Store(join(root, "journal.sqlite"));
+  scheduler?.stop();
+  try {
+    await engine.connectLocal(subject, local.backup());
+    return "Device journal copied. Automatic Google Drive sync is on.";
+  } catch (e) {
+    return (
+      (e instanceof Error ? e.message : "Connection failed.") +
+      " Check Drive status in Settings."
+    );
+  } finally {
+    local.db.close();
+    scheduler = new Scheduler(engine);
+    scheduler.schedule(5000);
   }
 }
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -132,44 +142,66 @@ ipcMain.handle("journal", async (event, input, expected): Promise<Result> => {
     if (c.op === "load") {
       if (!auth) auth = new GoogleAccounts(join(root, "accounts.bin"));
       if (!store) open();
-    } else if(c.op==="folderBackup"){
-      if(!folder||profile)throw Error("Open the device journal to manage folder backups.")
-      if(c.action==="choose"){
-        const pick=await dialog.showOpenDialog(win,{
-          title:"Choose a private folder in Google Drive for desktop",
-          buttonLabel:"Use for automatic backups",
-          properties:["openDirectory","createDirectory"]
-        })
-        if(pick.canceled||!pick.filePaths[0])return {ok:true}
-        await folder.choose(pick.filePaths[0])
-      }else if(c.action==="stop")await folder.disable()
-      else await folder.write()
-      const status=folder.status()
-      message=status.error||(status.path?"Backup written to the selected folder. Check Drive for upload status.":"Folder backups stopped. Existing files were kept.")
+    } else if (c.op === "folderBackup") {
+      if (!folder || profile)
+        throw Error("Open the device journal to manage folder backups.");
+      if (c.action === "choose") {
+        const pick = await dialog.showOpenDialog(win, {
+          title: "Choose a private folder in Google Drive for desktop",
+          buttonLabel: "Use for automatic backups",
+          properties: ["openDirectory", "createDirectory"],
+        });
+        if (pick.canceled || !pick.filePaths[0]) return { ok: true };
+        await folder.choose(pick.filePaths[0]);
+      } else if (c.action === "stop") await folder.disable();
+      else await folder.write();
+      const status = folder.status();
+      message =
+        status.error ||
+        (status.path
+          ? "Backup written to the selected folder. Check Drive for upload status."
+          : "Folder backups stopped. Existing files were kept.");
     } else if (c.op === "cloud") {
       if (engine?.running) throw Error("Please finish syncing first.");
       const { action, value = "" } = c;
       if (
-        ["login","connectLocal", "select", "local", "logout", "disconnect"].includes(action)
+        [
+          "login",
+          "connectLocal",
+          "select",
+          "local",
+          "logout",
+          "disconnect",
+        ].includes(action)
       ) {
-        if(action==="connectLocal"&&profile)throw Error("Open the device journal first.")
-        if(folder?.writing)throw Error("Wait for the folder backup to finish.")
+        if (action === "connectLocal" && profile)
+          throw Error("Open the device journal first.");
+        if (folder?.writing)
+          throw Error("Wait for the folder backup to finish.");
         scheduler?.stop();
         try {
-          if(action==="connectLocal"){
-            const approved=await auth.login(async email=>(await dialog.showMessageBox(win,{
-              type:"question",buttons:["Cancel","Connect and sync"],defaultId:0,cancelId:0,
-              message:`Sync this device journal with ${email}?`,
-              detail:"If Drive is empty, Tnote will copy your entries and screenshots into private app storage and enable automatic sync. Otherwise it will open the existing Google journal without combining records. The original device journal stays separate."
-            })).response===1)
-            if(!approved)return {ok:true}
-          }
-          else if (action === "login") await auth.login();
+          if (action === "connectLocal") {
+            const approved = await auth.login(
+              async (email) =>
+                (
+                  await dialog.showMessageBox(win, {
+                    type: "question",
+                    buttons: ["Cancel", "Connect and sync"],
+                    defaultId: 0,
+                    cancelId: 0,
+                    message: `Sync this device journal with ${email}?`,
+                    detail:
+                      "If Drive is empty, Tnote will copy your entries and screenshots into private app storage and enable automatic sync. Otherwise it will open the existing Google journal without combining records. The original device journal stays separate.",
+                  })
+                ).response === 1,
+            );
+            if (!approved) return { ok: true };
+          } else if (action === "login") await auth.login();
           else if (action === "select" || action === "local")
             auth.select(action === "local" ? "" : value);
           else await auth.disconnect(action === "disconnect");
           open();
-          if(action==="connectLocal")message=await connectLocal(profile)
+          if (action === "connectLocal") message = await connectLocal(profile);
         } catch (e) {
           open();
           win.webContents.send("refresh");
@@ -194,7 +226,7 @@ ipcMain.handle("journal", async (event, input, expected): Promise<Result> => {
           if (action === "retention" && ["3", "7", "14", "30"].includes(value))
             r.set("retention", value);
           if (action === "copy") {
-            message=await connectLocal(value)
+            message = await connectLocal(value);
           }
           scheduler?.schedule();
         }
@@ -235,11 +267,11 @@ ipcMain.handle("journal", async (event, input, expected): Promise<Result> => {
       const recovery = join(root, `recovery-${Date.now()}.tnote`);
       writeFileSync(recovery, store.backup(), { flag: "wx" });
       store.restore(raw);
-      folder?.schedule()
+      folder?.schedule();
       message = `Restored. Previous workspace saved to ${recovery}`;
     } else {
       message = store.mutate(c);
-      folder?.schedule()
+      folder?.schedule();
       scheduler?.schedule();
     }
     if (c.op !== "load") epoch = id();
@@ -252,7 +284,7 @@ ipcMain.handle("journal", async (event, input, expected): Promise<Result> => {
         epoch,
         cloud: {
           available: auth.available,
-          folder:folder?.status(),
+          folder: profile ? undefined : folder?.status(),
           accounts: auth.state.accounts.map(({ sub, email }) => ({
             sub,
             email,

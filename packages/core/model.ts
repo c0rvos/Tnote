@@ -233,7 +233,7 @@ export const command = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("folderBackup"),
-    action: z.enum(["choose","write","stop"]),
+    action: z.enum(["choose", "write", "stop"]),
   }),
   z.object({ op: z.literal("load") }),
   z.object({ op: z.literal("account"), row: account }),
@@ -268,7 +268,13 @@ export type Snapshot = {
   epoch: string;
   cloud: {
     available: boolean;
-    folder?: {path:string;last:string;pending:boolean;writing:boolean;error:string};
+    folder?: {
+      path: string;
+      last: string;
+      pending: boolean;
+      writing: boolean;
+      error: string;
+    };
     accounts: { sub: string; email: string }[];
     status?: import("../sync/engine").SyncStatus;
   };

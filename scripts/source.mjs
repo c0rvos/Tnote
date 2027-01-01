@@ -5,13 +5,14 @@ import { zipSync } from "fflate";
 // contain local SDK paths and development signing material.
 const files = [
   ".gitignore",
+  ".gitattributes",
+  ".github/workflows/ci.yml",
   "CHANGELOG.md",
   "CLOUD.md",
   "DESIGN.md",
   "MIGRATION.md",
   "README.md",
-  "build/NOTICES.txt",
-  "build/icon.ico",
+  "RELEASE_NOTES.md",
   "index.html",
   "package.json",
   "package-lock.json",

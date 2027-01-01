@@ -1,11 +1,12 @@
 import { _electron } from "playwright";
 import { strict as assert } from "node:assert";
 import { resolve } from "node:path";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const executablePath = resolve(
-  process.argv[2] || "release/0.2.1/win-unpacked/Tnote.exe",
+  process.argv[2] || `release/${version}/win-unpacked/Tnote.exe`,
 );
 const directory = mkdtempSync(resolve(tmpdir(), "tnote-packaged-"));
 const app = await _electron.launch({
@@ -24,7 +25,7 @@ try {
     directory: app.getPath("userData"),
   }));
   assert.equal(status.packaged, true);
-  assert.equal(status.version, "0.2.1");
+  assert.equal(status.version, version);
   assert.equal(status.directory, directory);
   assert.equal(await page.getByText(/Explore demo|Fictional demo/).count(), 0);
   assert.equal(await page.evaluate(() => typeof window.tnote.run), "function");

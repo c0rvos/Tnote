@@ -4,7 +4,7 @@ module.exports = {
   slug: "tnote",
   icon: "./icon.png",
   scheme: "tnote",
-  version: "0.2.1",
+  version: require("./package.json").version,
   userInterfaceStyle: "automatic",
   backgroundColor: "#000000",
   splash: { backgroundColor: "#000000" },
@@ -14,7 +14,7 @@ module.exports = {
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
   },
   android: {
-    versionCode: 2,
+    versionCode: 5,
     package: "app.tnote.journal",
     allowBackup: false,
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],

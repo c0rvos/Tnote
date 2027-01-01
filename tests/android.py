@@ -1,5 +1,6 @@
 """Smoke test the local APK in a dedicated, read-only emulator session."""
 import os
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -27,19 +28,20 @@ def controls():
                 raise
     return list(ET.fromstring(run('exec-out','cat','/data/local/tmp/tnote.xml')).iter('node'))
 
-def find(text,field=False):
+def find(text,field=False,description=False):
     for _ in range(3):
         nodes = controls()
         for node in nodes:
             if field and node.get("class")!="android.widget.EditText":
                 continue
-            if text in (node.get('text'),node.get('content-desc'),node.get('hint')):
+            labels = (node.get('content-desc'),) if description else (node.get('text'),node.get('content-desc'),node.get('hint'))
+            if text in labels:
                 return list(map(int,re.findall(r'\d+',node.get('bounds'))))
     print([(x.get('text'),x.get('content-desc')) for x in nodes if x.get('package')==app])
     raise AssertionError(text)
 
-def tap(text,field=False):
-    x,y,x1,y1=find(text,field)
+def tap(text,field=False,description=False):
+    x,y,x1,y1=find(text,field,description)
     run('shell','input','tap',str((x+x1)//2),str((y+y1)//2))
 
 def fill(label,value):
@@ -53,7 +55,8 @@ def launch():
 
 if __name__=='__main__':
     try:
-        print(run('install','-r',str(root/'release/0.2.1/Tnote-0.2.1-android.apk')).decode())
+        version=json.loads((root/'apps/mobile/package.json').read_text())['version']
+        print(run('install','-r',str(root/f'release/{version}/Tnote-{version}-android.apk')).decode())
         launch()
         find('Welcome to Tnote')
         screen('android-welcome')
@@ -61,7 +64,12 @@ if __name__=='__main__':
         fill('Account name','personal')
         tap('Save')
         tap('Add trade')
-        fill('Instrument','TEST')
+        tap('Instrument, Select an instrument',description=True)
+        tap('EURUSD · Forex')
+        tap('Instrument, EURUSD',description=True)
+        tap('+ Add instrument')
+        fill('New symbol','TEST')
+        tap('Add instrument')
         fill('Profit or loss · Net','100')
         tap('Save')
         find('+100.00')
@@ -69,6 +77,11 @@ if __name__=='__main__':
         run('shell','am','force-stop',app)
         launch()
         find('+100.00')
+        tap('+ Trade')
+        tap('Instrument, Select an instrument',description=True)
+        tap('TEST',description=True)
+        find('Instrument, TEST',description=True)
+        tap('Cancel')
         for title in ('Calendar','Trades','Strategies','More','Settings'):
             tap(title)
             find(title)
@@ -82,6 +95,8 @@ if __name__=='__main__':
                         find('+  Add trade manually')
         tap('Light')
         tap('Advanced')
+        find('Share backup to Google Drive')
+        find('Restore backup from Drive or Files')
         tap('Home')
         find('+100.00')
         screen('android-light')

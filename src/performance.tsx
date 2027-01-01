@@ -396,12 +396,12 @@ export function Dashboard() {
                 ? "Your personal Drive journal is open."
                 : cloud.available
                   ? "Start locally. You can connect your own Google Drive later."
-                  : "Your journal stays on this device. Export a backup from Settings."}
+                  : "Start locally. Set up Google Drive folder backups in Settings."}
             </p>
             <div className="row">
               {!skip && !profile && cloud.available && (
-                <button onClick={() => cloudAction("login")}>
-                  Sign in with Google
+                <button onClick={() => cloudAction("connectLocal")}>
+                  Connect Google Drive
                 </button>
               )}
               <button className="link" onClick={() => go("Settings")}>

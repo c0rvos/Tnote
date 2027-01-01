@@ -20,7 +20,7 @@ writeFileSync(
   zipSync(Object.fromEntries(entries)),
 );
 const files = [
-  `Tnote Setup ${version}.exe`,
+  `Tnote-${version}-windows-x64.exe`,
   `Tnote-${version}-android.apk`,
   `Tnote-${version}-ios-bundle.zip`,
   `Tnote-${version}-source.zip`,

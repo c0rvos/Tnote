@@ -80,10 +80,23 @@ export function confirmAction(message: string, action: () => unknown) {
     },
   ]);
 }
+function confirmDriveAccount(email: string) {
+  return new Promise<boolean>((resolve) => {
+    Alert.alert(
+      `Sync this journal with ${email}?`,
+      "If Drive is empty, Tnote will copy your entries and screenshots to private app storage and enable automatic sync. Otherwise it will open the existing Google journal without combining records. Your original device journal stays separate.",
+      [
+        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+        { text: "Connect and sync", onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
 function refresh() {
   set({ data: db.data(), status: engine?.status() });
 }
-function open(user?: Profile) {
+function open(user?: Profile, startSync = true) {
   if (engine?.running) throw Error("Wait for sync to finish before switching.");
   const next = new Journal(
     sql(
@@ -140,7 +153,7 @@ function open(user?: Profile) {
       refresh,
     );
     scheduler = new Scheduler(engine);
-    scheduler.schedule(50);
+    if (startSync) scheduler.schedule(50);
   }
   set({
     user,
@@ -182,21 +195,35 @@ async function switchProfile(work: () => Promise<void>) {
     }
   }
 }
-export async function login() {
+export async function login(copy = false) {
   try {
     await switchProfile(async () => {
       if (!enabled || engine?.running)
         throw Error("Sign-in unavailable or sync still active.");
+      if (copy && useStore.getState().user)
+        throw Error("Open the device journal first.");
       if (Platform.OS === "android") await GoogleSignin.hasPlayServices();
       if (GoogleSignin.getCurrentUser()) await GoogleSignin.signOut();
       const result = await GoogleSignin.signIn();
       if (result.type !== "success") return;
       const user = await identity((await GoogleSignin.getTokens()).accessToken);
       if (user.sub !== result.data.user.id) throw new AuthRequired();
+      if (copy && !(await confirmDriveAccount(user.email))) {
+        await GoogleSignin.signOut();
+        return;
+      }
+      const backup = copy ? db.backup() : undefined;
       Secure.setItem("tnote.subject", JSON.stringify(user), {
         keychainAccessible: Secure.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
       });
-      open(user);
+      open(user, !copy);
+      if (backup) {
+        try {
+          await engine!.connectLocal(user.sub, backup);
+        } finally {
+          scheduler?.schedule(5000);
+        }
+      }
     });
   } catch (e) {
     report(e);
@@ -219,6 +246,7 @@ export async function logout(disconnect = false) {
 }
 export function save(c: Cmd, original?: { id: string }, table?: keyof Data) {
   try {
+    if (switching) throw Error("Finish switching Google accounts first.");
     if (
       table &&
       original &&
@@ -276,20 +304,36 @@ export function chooseFill(id: string, heads: string[]) {
 }
 export async function exportLocal() {
   try {
-    const file = new File(Paths.cache, "Tnote.tnote");
+    const journal = db;
+    if (!(await Sharing.isAvailableAsync()))
+      throw Error("The system share menu is unavailable.");
+    if (journal !== db || switching) throw Error("Workspace changed.");
+    const file = new File(
+      Paths.cache,
+      `Tnote-${new Date().toISOString().replaceAll(":", "-")}.tnote`,
+    );
     file.write(db.backup());
-    await Sharing.shareAsync(file.uri);
+    await Sharing.shareAsync(file.uri, {
+      dialogTitle: "Save Tnote backup to Google Drive",
+      mimeType: "application/octet-stream",
+      UTI: "public.data",
+    });
   } catch (e) {
     report(e);
   }
 }
 export async function restoreLocal() {
-  if (engine)
+  if (engine || switching)
     throw Error("Switch to the device journal before restoring a local file.");
+  const journal = db;
   const pick = await Picker.getDocumentAsync({ copyToCacheDirectory: true });
   if (pick.canceled) return;
-  const body = await new File(pick.assets[0].uri).text();
-  if (engine) throw Error("Workspace changed.");
+  const file = new File(pick.assets[0].uri);
+  if (!pick.assets[0].name.toLowerCase().endsWith(".tnote"))
+    throw Error("Choose a Tnote backup (.tnote).");
+  if (file.size > 400_000_000) throw Error("Backup exceeds 400 MB.");
+  const body = await file.text();
+  if (db !== journal || switching) throw Error("Workspace changed.");
   const previous = new File(
     Paths.document,
     "recovery-" + Date.now() + ".tnote",
@@ -299,22 +343,17 @@ export async function restoreLocal() {
   refresh();
   Alert.alert("Restored", "A recovery copy was saved in Documents.");
 }
-export function copyLocal() {
-  if (
-    !engine ||
-    engine.running ||
-    !engine.replica.meta("success") ||
-    engine.replica.ops().length
-  )
-    throw Error("Copy only into an empty, fully synced journal.");
-  const local = new Journal(
-    sql(openDatabaseSync("local.sqlite", { useNewConnection: true })),
-  );
-  try {
-    db.restore(local.backup());
-    refresh();
-    scheduler?.schedule();
-  } finally {
-    local.db.close();
-  }
+export async function copyLocal(subject: string) {
+  await switchProfile(async () => {
+    if (!engine || engine.replica.owner !== subject)
+      throw Error("Confirm the selected Google account again.");
+    const local = new Journal(
+      sql(openDatabaseSync("local.sqlite", { useNewConnection: true })),
+    );
+    try {
+      await engine.connectLocal(subject, local.backup());
+    } finally {
+      local.db.close();
+    }
+  });
 }

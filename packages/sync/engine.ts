@@ -254,20 +254,23 @@ export class Engine {
   }
   // The caller has confirmed a specific Google subject. Never use a cached
   // empty listing to decide whether it is safe to seed a Drive journal.
-  async connectLocal(owner:string,backup:string) {
-    if(owner!==this.replica.owner)throw Error("Google account changed. Confirm the destination again.")
-    const checkEmpty=()=>{
-      if(this.replica.db.prepare("SELECT 1 FROM sync_ops LIMIT 1").get())
-        throw Error("This Google journal already has history. Nothing was copied. Your original device journal is separate.")
-    }
-    if(this.running)throw Error("Wait for synchronization to finish.")
-    checkEmpty()
-    await this.sync()
-    checkEmpty()
-    this.replica.store.restore(backup)
-    this.replica.set("automatic","on")
-    this.notify(true)
-    await this.sync()
+  async connectLocal(owner: string, backup: string) {
+    if (owner !== this.replica.owner)
+      throw Error("Google account changed. Confirm the destination again.");
+    const checkEmpty = () => {
+      if (this.replica.db.prepare("SELECT 1 FROM sync_ops LIMIT 1").get())
+        throw Error(
+          "This Google journal already has history. Nothing was copied. Your original device journal is separate.",
+        );
+    };
+    if (this.running) throw Error("Wait for synchronization to finish.");
+    checkEmpty();
+    await this.sync();
+    checkEmpty();
+    this.replica.store.restore(backup);
+    this.replica.set("automatic", "on");
+    this.notify(true);
+    await this.sync();
   }
   async sync(
     action: "sync" | "backup" | "restore" | "deleteBackup" = "sync",

@@ -28,6 +28,10 @@ import { StatusBar } from "expo-status-bar";
 import { DateTime } from "luxon";
 import Svg, { Path, Polyline, Rect, Circle } from "react-native-svg";
 import {
+  customInstrument,
+  instrumentOptions,
+} from "../../packages/core/instruments";
+import {
   views,
   calendarPeriod,
   monthGrid,
@@ -390,6 +394,102 @@ function useJournal() {
   return { d, p, tz, a, ts, m, advanced };
 }
 const versionLabel = (v: Version) => `${v.name} v${v.n}`;
+function InstrumentPicker({
+  value,
+  change,
+  data,
+}: {
+  value: string;
+  change: (symbol: string) => void;
+  data: Data;
+}) {
+  const c = useContext(theme);
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const instruments = instrumentOptions(data, value);
+  const select = (symbol: string) => {
+    change(symbol);
+    setOpen(false);
+    setAdding(false);
+  };
+  return (
+    <View style={{ gap: 7 }}>
+      <T muted>Instrument</T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Instrument"
+        accessibilityValue={{ text: value || "Select an instrument" }}
+        accessibilityState={{ expanded: open }}
+        onPress={() => {
+          setOpen(!open);
+          setAdding(false);
+        }}
+        style={[
+          s.between,
+          s.field,
+          { backgroundColor: c.sub, borderColor: c.line },
+        ]}
+      >
+        <T color={value ? c.ink : c.muted}>{value || "Select an instrument"}</T>
+        <T muted>▾</T>
+      </Pressable>
+      {open && (
+        <Box>
+          <B
+            press={() => {
+              setAdding(!adding);
+              setDraft("");
+            }}
+          >
+            + Add instrument
+          </B>
+          {adding ? (
+            <View style={{ gap: 7 }}>
+              <F label="New symbol" value={draft} change={setDraft} />
+              <B
+                press={() => {
+                  const row = customInstrument(draft);
+                  if (
+                    instruments.some(({ symbol }) => symbol === row.value) ||
+                    save({ op: "prefs", rows: [row] })
+                  )
+                    select(row.value);
+                }}
+              >
+                Add instrument
+              </B>
+            </View>
+          ) : (
+            <ScrollView
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 220 }}
+            >
+              {instruments.map(({ symbol, label }) => (
+                <Pressable
+                  key={symbol}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: symbol === value }}
+                  onPress={() => select(symbol)}
+                  style={[s.line, { borderColor: c.line }]}
+                >
+                  <T
+                    bold={symbol === value}
+                    color={symbol === value ? c.teal : c.ink}
+                  >
+                    {label}
+                  </T>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+        </Box>
+      )}
+    </View>
+  );
+}
+
 function EditorSheet({ editor, close }: { editor: Editor; close: () => void }) {
   const c = useContext(theme),
     { d, advanced, tz } = useJournal();
@@ -703,7 +803,11 @@ function EditorSheet({ editor, close }: { editor: Editor; close: () => void }) {
                       .filter((x) => !x.archived)
                       .map((a) => [a.id, `${a.name} · ${a.currency}`]),
                   )}
-                {field("symbol", "Instrument")}
+                <InstrumentPicker
+                  value={row.symbol}
+                  change={(symbol) => patch({ symbol })}
+                  data={d}
+                />
                 {opts("side", "Direction", [
                   ["Long", "Buy"],
                   ["Short", "Sell"],
@@ -851,15 +955,25 @@ function Config() {
           change={(v) => settings("theme", v)}
         />
       </Box>
-      <Box title="Cloud & synchronization">
+      <Box title="Google Drive · Private sync">
         <T>{user?.email || "On this device"}</T>
         <T muted>Google Drive · {status?.activity || "Local only"}</T>
         {enabled ? (
-          <B primary press={login}>
-            {user ? "Switch Google account" : "Sign in with Google"}
-          </B>
+          <>
+            {!user && (
+              <B primary press={() => login(true)}>
+                Sync this journal with Google Drive
+              </B>
+            )}
+            <B press={() => login()}>
+              {user ? "Switch Google account" : "Open a Google journal"}
+            </B>
+          </>
         ) : (
-          <T muted>Google Sign-In is unavailable in this local build.</T>
+          <T muted>
+            Private sync needs Tnote’s Google OAuth registration. You can still
+            share a backup to Drive below.
+          </T>
         )}
         {status && (
           <>
@@ -880,6 +994,18 @@ function Config() {
               <B press={() => sync()}>Sync now</B>
               <B press={() => sync("backup")}>Back up now</B>
             </View>
+            {user && status.last && !status.history.length && (
+              <B
+                press={() =>
+                  confirmAction(
+                    `Copy the original device journal into ${user.email} and enable automatic sync?`,
+                    () => copyLocal(user.sub),
+                  )
+                }
+              >
+                Copy device journal and sync
+              </B>
+            )}
             {status.conflicts.map((g, i) => (
               <Box key={i} title="Choose a version">
                 {g.map((o) => (
@@ -988,16 +1114,6 @@ function Config() {
                     </B>
                   </View>
                 ))}
-                <B
-                  press={() =>
-                    confirmAction(
-                      "Copy the local journal into this empty Drive workspace?",
-                      copyLocal,
-                    )
-                  }
-                >
-                  Copy local journal
-                </B>
                 {status.logs.map((l, i) => (
                   <T small muted key={i}>
                     {l}
@@ -1040,8 +1156,13 @@ function Config() {
           </>
         )}
       </Box>
-      <Box title="Local backup">
-        <B press={exportLocal}>Export backup</B>
+      <Box title="Backup files">
+        <T muted>
+          Choose Google Drive in the share menu, or save to Files and upload
+          from the Drive app. Backup files contain your entries and screenshots
+          and are unencrypted.
+        </T>
+        <B press={exportLocal}>Share backup to Google Drive</B>
         {!user && (
           <B
             press={() =>
@@ -1051,7 +1172,7 @@ function Config() {
               )
             }
           >
-            Restore file
+            Restore backup from Drive or Files
           </B>
         )}
       </Box>
@@ -2100,8 +2221,8 @@ function Screens() {
                 ))}
               </Box>
               {enabled && !user && (
-                <B primary press={login}>
-                  Sign in with Google
+                <B primary press={() => login(true)}>
+                  Connect Google Drive
                 </B>
               )}
               {!user && (
