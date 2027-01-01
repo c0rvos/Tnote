@@ -21,10 +21,6 @@ For a first entry, choose **Create account** (Windows) or **Continue locally** (
 - **Review your process:** Keep daily notes, record strategy checklists, and replay imported candles. Desktop adds bulk editing and PDF reports. You can optionally record cash movements and compare your results with your own risk limits.
 - **Work offline:** Store entries in SQLite, export a portable `.tnote` backup, and choose a dark, light, or system theme.
 
-## Screenshots
-
-Screenshots use test trades. New journals start empty.
-
 ### Windows dashboard
 
 ![Tnote dashboard showing realized profit and loss, win rate, a cumulative P&L chart, and recent trades](docs/screenshots/windows-dashboard.png)
@@ -44,31 +40,6 @@ Screenshots use test trades. New journals start empty.
 | **Private two-way sync** | Available in builds configured by a publisher with Google OAuth. These downloads do not include registered OAuth clients. See [CLOUD.md](CLOUD.md) for setup and validation. |
 
 Local journals and portable backups are unencrypted. Export a backup before changing devices or replacing an Android build signed with a different key.
-
-## Build and test
-
-From the repository root on Windows x64 with Node.js 26:
-
-```powershell
-npm.cmd ci
-npm.cmd start
-```
-
-```powershell
-npm.cmd test
-npm.cmd run typecheck -w @tnote/mobile
-npm.cmd run package -- --publish never
-```
-
-`npm run package` also runs the desktop end-to-end tests and writes the installer to `release/1.0.0/`. See the [native build instructions](CLOUD.md#native-builds) for Android and iOS. Store release binaries in GitHub Releases; the generated `release/` directory is ignored by Git.
-
-- `electron/`, `src/` — Windows app and interface
-- `apps/mobile/` — Expo / React Native app
-- `packages/core/`, `packages/sync/` — shared schemas, financial calculations, SQLite storage, and synchronization
-- `tests/` — automated validation and platform smoke tests
-
-<details>
-<summary>Journal conventions, imports, and limitations</summary>
 
 ## Calendar and performance
 
